@@ -18,11 +18,27 @@ python3 -m app --actor demo-viewer --role viewer search examples/dirty-query.jso
 python3 -m app operate examples/operation.json --key sample-operation
 python3 -m app --actor demo-viewer --role viewer search examples/after-query.json
 python3 -m app deltas --limit 4
+python3 -m app recheck-demo
+python3 -m app sign examples/signing.json --desk desk-1
 python3 -m unittest
 ```
 
 正常样例首条结果为 `CP-TEAM`。异常样例命令报告结构化输入错误。
 可在已配置 pytest 的测试环境中运行 `pytest -q`。
+
+## 闸南公告换版复核回执
+
+签发公告新版（`replace_permit` 或 `sign`）时，回执中的 `threads_for_recheck`
+（别名 `pending_recheck`）统计**仍持有本公告旧版出处的不同团**：引用版号不超过
+本次换版前现行版号的咨询都计入，同一团连续跨越多个版次也只占一个名额；团续谈后
+改领湾口出处（证据改指 `CP-BAY`）即不再计入。回执的 `first_call_consultation`
+给出首通电话应拨打的咨询号，按码头“先拦最早下水船”排序（出发分钟升序，同刻船多
+优先，咨询号兜底）；没有待复核团时为空字符串。
+
+早班四个签发席并发办理同一张签发凭证时，`app/signing.py` 的凭证台账保证只签发一次：
+各席返回同一份回执并各留一条 `sign_handlings` 经手记录；断线隔一版换人用原凭证重试
+读回原回执；同凭证写不同时段返回 409，先签回执仍然有效。`python3 -m app recheck-demo`
+用 1000 份咨询、八次换版和四席并发完整演示该场景（含第 95 百分位等候时间）。
 
 ## 业务流程
 
@@ -66,10 +82,13 @@ app/                  Python 应用入口、命令和 HTTP 服务
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
   journal.py         幂等回执和审计事件
+  signing.py         签发凭证台账、四席并发幂等回执与经手记录
+  recheck_demo.py    闸南十点钟复核场景的端到端演示
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
     engine.py       在线检索、推荐或答案选择
     workflow.py     业务变更校验及生成记录变更
+    recheck.py      旧出处团去重计数与首通咨询号排序
     eligibility.py   查询和写入共用的业务规则
 tests/               unittest 业务规则、并发、发布与端到端测试
 examples/            正常查询、异常查询和上线操作 JSON

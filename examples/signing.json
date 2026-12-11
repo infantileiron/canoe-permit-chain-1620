@@ -1,0 +1,16 @@
+{
+  "credential": "PN-SIGN-01",
+  "permit": "CP-TEAM",
+  "revision": 4,
+  "desk": "desk-1",
+  "hours": [
+    [
+      602,
+      612
+    ],
+    [
+      640,
+      700
+    ]
+  ]
+}

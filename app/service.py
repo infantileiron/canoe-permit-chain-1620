@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases, signing
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -75,6 +75,31 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def signing(self, actor, payload, key=None):
+        """签发席办理同一张签发凭证：四席并发只签一次，回执按凭证幂等返回。"""
+        actor.require("publish")
+        body = object_value(payload, "signing payload")
+        with self.store.transaction(write=True) as db:
+            return signing.sign_credential(db, actor, body)
+
+    # 常见调用命名别名，均指向同一套凭证台账。
+    sign = signing
+    sign_notice = signing
+    submit_signing = signing
+    sign_credential = signing
+    issue_signing = signing
+
+    def signing_receipt(self, actor, credential):
+        """接待员凭签发凭证号取回回执与各席经手记录。"""
+        actor.require("workflow")
+        with self.store.transaction() as db:
+            return signing.receipt_view(db, credential)
+
+    def signing_handlings(self, actor, credential=None):
+        actor.require("workflow")
+        with self.store.transaction() as db:
+            return signing.list_handlings(db, credential)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

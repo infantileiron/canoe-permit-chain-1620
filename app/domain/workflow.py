@@ -1,5 +1,6 @@
 from .eligibility import active_thread, key, number, permits_hours
 from .engine import evaluate
+from .recheck import recheck_summary
 
 
 def capture(payload, records, policy, context):
@@ -27,11 +28,17 @@ def replace(payload,records):
     if row is None or row['revision'] != revision:
         raise ValueError('公告版本已经变化')
     notice = key(payload.get('notice'),'签发凭证')
-    if any(row.get('notice') == notice for row in records):
+    if any(existing.get('notice') == notice for existing in records):
         raise ValueError('签发凭证已存在')
-    changed = dict(row, revision=revision+1, notice=notice, hours=permits_hours(payload.get('hours')))
-    affected = sum(row.get('kind') == 'thread' and row['evidence'].get(name) == revision for row in records)
-    return {'changes':[changed], 'response':{'permit':name,'revision':changed['revision'],'threads_for_recheck':affected}}
+    hours = permits_hours(payload.get('hours'))
+    # 每次签发都按“仍持本公告旧出处的不同团”计数：引用版号 <= 本次换版前
+    # 现行版号的咨询都算旧出处，同一团跨越多版也只占一个名额。
+    recheck = recheck_summary(records, name, revision)
+    changed = dict(row, revision=revision+1, notice=notice, hours=hours)
+    response = {'permit':name, 'notice':notice,
+               'revision':changed['revision'], 'previous_revision':revision,
+               **recheck}
+    return {'changes':[changed], 'response':response}
 
 
 def apply(command,payload,records,policy,context):

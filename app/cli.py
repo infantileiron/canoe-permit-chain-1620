@@ -51,6 +51,13 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "sign-receipt":
+        return service.signing_receipt(actor, args.credential)
+    if command == "sign":
+        body = input_file(args.input)
+        if getattr(args, "desk", None):
+            body["desk"] = args.desk
+        return service.signing(actor, body)
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)
@@ -65,6 +72,10 @@ def main(argv=None):
     args = parser().parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
     try:
+        if args.command == "recheck-demo":
+            from app.recheck_demo import run_demo
+            print(dump(run_demo()))
+            return 0
         actor = cli_actor(args.actor, args.role)
         service = CatalogService(args.db)
         result = command_handler(args, service, actor)

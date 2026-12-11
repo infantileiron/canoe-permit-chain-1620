@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,36 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS sign_announcements (
+    permit TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL CHECK(revision > 0),
+    credential TEXT NOT NULL,
+    hours TEXT NOT NULL,
+    updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sign_receipts (
+    credential TEXT PRIMARY KEY,
+    receipt_id TEXT NOT NULL,
+    permit TEXT NOT NULL,
+    from_revision INTEGER NOT NULL,
+    revision INTEGER NOT NULL CHECK(revision > from_revision),
+    hours TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    receipt TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    desk TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sign_handlings (
+    handling_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    credential TEXT NOT NULL REFERENCES sign_receipts(credential),
+    desk TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    ordinal INTEGER NOT NULL,
+    outcome TEXT NOT NULL CHECK(outcome IN ('signed','replayed')),
+    fingerprint TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS sign_handlings_credential ON sign_handlings(credential, handling_id);
+CREATE INDEX IF NOT EXISTS sign_receipts_permit ON sign_receipts(permit, revision);
 """
